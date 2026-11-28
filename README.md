@@ -17,10 +17,10 @@
 ```text
 请使用 https://github.com/Mjgaga123/skill-vpn-one-click 里的 vps-static-egress 技能，帮我部署一台新的 VPS。
 
-先读取仓库根目录 SKILL.md，再按步骤读取 references 下的相关文件。
+先读取仓库根目录 SKILL.md 和 references/preflight.md，其他引用到对应步骤再读取。
 如果当前工具支持安装 Agent Skill，请把仓库根目录作为技能目录，安装名使用 vps-static-egress。
 先让我提供 VPS 截图或连接信息，提取已有参数，再补问缺少项。识别实际系统后选择对应安装方式，不要默认强制重装 Ubuntu。
-确认连接方式、出口方案和客户端，不要沿用任何其他项目的服务器或账号。
+确认连接方式后先做只读盘点，出口方案、客户端和证书信息到对应步骤再补充。不要沿用任何其他项目的服务器或账号。
 我需要电脑和手机可导入的节点，并验证连接、出口 IP、订阅和分流。
 密码与私钥通过安全登录输入。
 ```

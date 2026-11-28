@@ -4,10 +4,10 @@
 
 ## 1. 登录和检查现状
 
-本机终端用现成的 SSH 别名，或按以下示例连接。首次连接用已信任渠道核对主机指纹。主机密钥变更时先核实原因。已有 SSH 密钥交给本机 OpenSSH 或 agent 使用。密码登录由终端交互提示输入。
+以下连接命令由助手在可用的执行通道中运行，不要求新手复制。先按 [首次连接与登录](connection.md) 使用已有授权连接或实际可用的凭据通道；首次主机记录、后续一致性与变更处理由助手承担。供应商提供可信主机指纹时自动核对；普通首次接入可按该页的首次记录策略处理。已有 SSH 密钥交给 OpenSSH 或 agent 使用，密码通过真实可用的安全通道输入。
 
 ```sh
-ssh -p 22 -o ForwardAgent=no vps-user@192.0.2.10
+ssh -p 22 -o StrictHostKeyChecking=accept-new -o ForwardAgent=no vps-user@192.0.2.10
 ```
 
 在 VPS 终端检查系统、权限、服务、监听和防火墙。可先运行技能中的只读 `scripts/preflight.sh`；没有把技能复制到 VPS 时，也可逐项执行检查。以下权限与服务命令以 Linux + systemd 为例，root 无需 `sudo`；无 systemd 时按实际服务管理器或容器检查。

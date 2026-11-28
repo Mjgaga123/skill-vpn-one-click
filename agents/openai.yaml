@@ -1,0 +1,4 @@
+interface:
+  display_name: "VPS 自建代理部署"
+  short_description: "引导部署 3x-ui，选择直出或静态代理，交付电脑手机节点并验收"
+  default_prompt: "使用 $vps-static-egress 引导我部署一台自己的新 VPS，先确认出口方案，再配置节点并验收订阅与分流。"

@@ -1,6 +1,6 @@
 # 登录、安装与配置
 
-本页命令供交互式操作。将示例主机、用户名和端口替换为自己的值。示例 IP 来自文档专用地址段。
+先完成 [系统与网络预检](preflight.md)。本页 shell 示例适用于 Linux，具体命令按实际发行版、权限和部署方式调整；Windows 使用上游对应发行包与官方说明，不能执行这里的 Linux 安装脚本。将示例主机、用户名和端口替换为自己的值。示例 IP 来自文档专用地址段。
 
 ## 1. 登录和检查现状
 
@@ -10,19 +10,18 @@
 ssh -p 22 -o ForwardAgent=no vps-user@192.0.2.10
 ```
 
-在 VPS 终端检查系统、权限、服务、监听和防火墙。使用 Docker 的实例还需查看容器、端口映射、挂载和运行日志。确认哪个进程和哪个配置管理实际入站。
+在 VPS 终端检查系统、权限、服务、监听和防火墙。可先运行技能中的只读 `scripts/preflight.sh`；没有把技能复制到 VPS 时，也可逐项执行检查。以下权限与服务命令以 Linux + systemd 为例，root 无需 `sudo`；无 systemd 时按实际服务管理器或容器检查。
 
 ```sh
 cat /etc/os-release
 uname -m
-sudo -v
+id -u
 command -v x-ui
-sudo systemctl is-active x-ui
-sudo ss -lntup
-sudo ufw status
+systemctl is-active x-ui
+ss -lntup
 ```
 
-`x-ui` 缺失或 systemd 查不到服务可能表示 Docker 或自定义安装。检查清楚再选分支。查看面板记录的 3x-ui 与 Xray 版本、TLS 证书、入站列表、出站和规则顺序。检查域名 A/AAAA 记录、VPS 防火墙、云安全组和实际监听。每条 AAAA 记录都需有对应的 IPv6 服务。安装、重启和端口变动前说明影响，生产节点使用约定的维护窗口。 [OpenSSH 手册](https://man.openbsd.org/ssh) · [3x-ui 官方项目](https://github.com/MHSanaei/3x-ui)
+非 root 时再验证所需 sudo 权限。防火墙检查选择实际存在的 UFW、firewalld、nftables、iptables 或 Windows 防火墙，不为使用示例命令而安装或替换防火墙。使用 Docker 的实例查看容器、端口映射、挂载和运行日志。`x-ui` 缺失或 systemd 查不到服务可能表示 Docker 或自定义安装。检查清楚再选分支。查看面板记录的 3x-ui 与 Xray 版本、TLS 证书、入站列表、出站和规则顺序。检查域名 A/AAAA 记录、VPS 防火墙、云安全组和实际监听。每条 AAAA 记录都需有对应的 IPv6 服务。安装、重启和端口变动前说明影响，生产节点使用约定的维护窗口。 [OpenSSH 手册](https://man.openbsd.org/ssh) · [3x-ui 官方项目](https://github.com/MHSanaei/3x-ui)
 
 ## 2. 备份或新安装
 
@@ -30,7 +29,7 @@ sudo ufw status
 
 修改共享面板前，用获授权的现有客户端记录一条原有入站的可达性和出口基线。新配置应用后，即使新节点验收通过，也复测原有路径。没有对应测试凭据时，明确记录该项需要用户验收。
 
-**新 VPS**。从官方 Releases 选支持环境的稳定版本并查看升级说明。在 VPS 终端通过项目 README 的安装入口安装，核对来源和版本。以下为可审阅的下载后运行方式，先将 `REPLACE_WITH_STABLE_TAG` 改为真实稳定版本标签。执行安装前如需静态上游，先做上游预检。
+**新 VPS**。从官方 Releases 选支持该系统、架构与依赖的稳定版本并查看升级说明。Linux 原生安装、Docker 与 Windows 分支见 [安装方式](preflight.md#按系统选择安装方式)，保留已有可工作的安装方式。以下为 Linux 官方脚本的可审阅下载后运行示例，先将 `REPLACE_WITH_STABLE_TAG` 改为真实稳定版本标签。执行安装前如需静态上游，先做上游预检。
 
 ```sh
 (
@@ -41,8 +40,12 @@ sudo ufw status
   installer="$(mktemp)"
   trap 'rm -f "$installer"' EXIT
   curl -fsSL "https://raw.githubusercontent.com/MHSanaei/3x-ui/$release_tag/install.sh" -o "$installer"
-  less "$installer"
-  sudo bash "$installer" "$release_tag"
+  if command -v less >/dev/null 2>&1; then less "$installer"; else cat "$installer"; fi
+  if [ "$(id -u)" -eq 0 ]; then
+    bash "$installer" "$release_tag"
+  else
+    sudo bash "$installer" "$release_tag"
+  fi
 )
 ```
 

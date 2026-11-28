@@ -1,5 +1,7 @@
 # 本机 CLI、上游预检与路由
 
+本页 shell 示例用于 Linux / Bash 环境。Windows 使用对应的原生步骤；运行 curl 参数示例时先确认调用的是真正的 `curl.exe`，避免将 PowerShell 的旧版 `curl` 别名当成同一程序。认证输入与临时文件权限按目标系统处理。
+
 ## VPS 直接出口
 
 方案 A 使用已有 `freedom` 出站。在保留管理 API 与适用的私网拒绝规则后，用专用入站的真实 `inboundTag` 指向该直连出站。核对出站实际 tag，避免沿用旧配置的静态代理规则。

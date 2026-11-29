@@ -49,6 +49,14 @@ main "$@"
 
 
 class PreflightTests(unittest.TestCase):
+    def test_streaming_script_to_bash_stdin_really_runs_inventory(self):
+        prefix = 'uname() { if [ "$1" = -s ]; then printf "Linux\\n"; else printf "x86_64\\n"; fi; }\n'
+        result = subprocess.run(["bash", "-s"], input=prefix + SCRIPT.read_text(),
+                                text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("assessment=inventory-only", result.stdout)
+        self.assertIn("public.inbound=unverified-requires-external-test", result.stdout)
+
     def run_host(self, *args, os_id="ubuntu", version="24.04", **overrides):
         with tempfile.TemporaryDirectory(prefix="vps-preflight-test-") as folder:
             root = Path(folder)

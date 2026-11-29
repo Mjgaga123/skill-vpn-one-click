@@ -13,6 +13,55 @@
 
 不同 WorkBuddy 产品、版本或执行模式的能力应单独确认。其他版本的终端或 CLI 文档不能证明当前桌面窗口已具备相同的凭据输入通道。Skill 的 Markdown 本身不提供该通道。
 
+## macOS 配套密码连接器
+
+本技能包含 `scripts/ssh_session.py` 与 `scripts/askpass_macos.py`，由 WorkBuddy 或其他助手在本机启动系统掩码密码弹窗。它们使用 Python 3.8+、支持 `SSH_ASKPASS_REQUIRE` 与 `accept-new` 的 OpenSSH，以及 macOS 图形桌面；不安装额外 Python 包。
+
+此版本的密码入口支持普通 SSH password 认证。每次发起连接最多弹一次框；取消后不会接着重复索取。验证码、过期密码修改与其他挑战会停止自动登录并说明原因。VPS 安装需要 root 或可免密 sudo 的账号，连接复用不会缓存密码供二次 sudo 使用；先查 `id -u` 与必要时的 `sudo -n true`，不自动改 sudoers。
+
+以下命令由助手运行，用户只在弹窗填写密码。将文档地址替换成截图识别且已获授权的目标，工作目录为技能根目录：
+
+```sh
+python3 scripts/ssh_session.py connect --host 192.0.2.10 --port 22 --user root
+```
+
+成功后返回 `status=connected` 与 `session` 标识。助手在私密的任务状态中保留此标识，并通过它执行后续步骤，不重新索取密码：
+
+```sh
+python3 scripts/ssh_session.py exec --session REPLACE_WITH_SESSION --script scripts/preflight.sh
+python3 scripts/ssh_session.py exec --session REPLACE_WITH_SESSION --command 'id -u'
+```
+
+`exec --script` 将本机脚本内容送入 VPS 的 Bash；`exec --command` 执行助手编写且在授权范围内的命令。安装器输出与生成凭据应保存在 VPS 私有文件中，仅向用户的私密交付位置导出，避免将密码或完整节点写入公共日志。任务完成或不再需要会话时关闭：
+
+```sh
+python3 scripts/ssh_session.py close --session REPLACE_WITH_SESSION
+```
+
+### 让用户从本机浏览器看到面板
+
+先核对实际面板监听、端口、TLS 和基础路径；管理面板可绑定 VPS 的回环，通过会话转发到本机回环。下面的端口只是示例，由助手按实际情况替换：
+
+```sh
+python3 scripts/ssh_session.py forward --session REPLACE_WITH_SESSION --local-port 18180 --remote-port 2053
+```
+
+根据实际 HTTP/HTTPS 与基础路径组成本机 URL，先检查监听和 HTTP GET，再在用户浏览器打开并完成正常登录，看到系统状态或入站列表后才报告页面可用。服务重启完成与实际监听之间可能有短暂间隔；检查实际就绪结果，不把即时端口为空当安装失败。宿主工具无法访问回环时，区分执行环境权限与真正的转发失败。
+
+用户还在使用网页时保留该连接，并说明临时通道会随会话关闭或过期而失效。不再需要该转发时可单独移除，保留其他会话：
+
+```sh
+python3 scripts/ssh_session.py unforward --session REPLACE_WITH_SESSION --local-port 18180 --remote-port 2053
+```
+
+不要为方便看面板而开放未加密的公网管理入口。普通登录获授权时可使用当前安装器保存的面板凭据；SSH 密码、网站账号密码与面板密码分别处理。
+
+密码经 OpenSSH 的 askpass 私有管道传递，不返回给助手、写进会话 JSON、放入命令参数或保存到钥匙串。不要单独运行 `askpass_macos.py`，也不要读取密码框的输入值。连接器返回的是状态和会话标识，不是密码。会话保存在当前用户独占的短路径临时目录中；完成部署后主动关闭，空闲连接也会在 10 分钟后退出。临时目录被清理或电脑重启后需重新登录。
+
+助手根据状态继续：`connected` 才运行远程命令；`cancelled` 停止本次流程；`authentication_failed` 请用户重新核对密码；`input_unavailable` 检查桌面执行权限；`host_identity_changed` 核对服务器变更；`additional_authentication_required` 说明额外认证需求。其他平台与认证方式不宣称已通过此连接器验证，按其实际支持的安全通道处理。
+
+[OpenSSH askpass](https://man.openbsd.org/ssh#ENVIRONMENT) · [ControlMaster 与 ControlPersist](https://man.openbsd.org/ssh_config#ControlMaster)
+
 ## 首次主机记录由助手完成
 
 先核对连接地址、端口与用户名来自当前用户的服务器信息。截图与已登录供应商后台可用于确认目标实例；多台实例有歧义时只问要部署哪一台。
@@ -45,4 +94,4 @@ ssh -o StrictHostKeyChecking=accept-new -o ForwardAgent=no \
 | 连接超时或被拒绝 | 检查服务器运行状态、端口、监听、防火墙与供应商映射；展示检查结果，不让用户猜命令。 |
 | 工具无法提供凭据通道 | 明确是自动接入能力缺口，给出可用入口；记录待补齐能力。 |
 
-`BatchMode=yes` 只适合探测已有非交互认证；其失败不能证明密码错误或 VPS 不可用。成功连接后执行只读系统盘点，再进入安装与配置。任务权限、服务器登录、安装成功和客户端验收分别记录。
+`BatchMode=yes` 只适合探测已有非交互认证或使用已连接的会话；其失败不能证明密码错误或 VPS 不可用。成功连接后执行只读系统盘点，再进入安装与配置。任务权限、服务器登录、安装成功和客户端验收分别记录。
